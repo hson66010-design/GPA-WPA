@@ -65,6 +65,16 @@
     max-width:640px;
     line-height:1.5;
   }
+  header p.quickguide{
+    margin-top:12px;
+    padding:10px 12px;
+    background:rgba(255,255,255,0.06);
+    border-left:3px solid var(--gold);
+    color:#eceef5;
+    font-size:12.5px;
+    max-width:720px;
+  }
+  header p.quickguide b{color:var(--gold-soft);}
   main{
     max-width:1100px;
     margin:0 auto;
@@ -134,6 +144,15 @@
     border-radius:2px;
   }
   .config-note{font-size:11.5px; color:#888; margin-left:auto; align-self:center;}
+  .config-row select{
+    width:200px;
+    border:1px solid var(--paper-line);
+    padding:6px 7px;
+    font-family:var(--sans);
+    font-size:13px;
+    border-radius:2px;
+    background:#fff;
+  }
 
   table{
     width:100%;
@@ -172,7 +191,7 @@
   .col-credit{width:7%;}
   .col-score{width:14%;}
   .col-result{width:12%; text-align:center;}
-  .col-expand{width:5%; text-align:center;}
+  .col-expand{width:13%; text-align:center;}
   .col-del{width:5%; text-align:center;}
 
   .mode-toggle{
@@ -198,6 +217,7 @@
     text-align:right;
   }
   .weight-row .pct{font-family:var(--mono); font-size:10.5px; color:#999;}
+  .weight-row .wlabel{font-family:var(--mono); font-size:10px; color:#aaa; text-transform:uppercase; letter-spacing:0.5px;}
   .wsum-note{
     font-family:var(--mono);
     font-size:10px;
@@ -242,6 +262,8 @@
     border:1px solid var(--ink);
   }
   .btn.secondary:hover{background:#eee;}
+  .btn.secondary.danger-outline{color:var(--red); border-color:var(--red);}
+  .btn.secondary.danger-outline:hover{background:#fbecea;}
   .btn.danger{
     background:transparent;
     border:1px solid var(--red);
@@ -383,14 +405,37 @@
 <header>
   <div class="eyebrow">Học chế tín chỉ — Thang điểm 10 → Điểm chữ → Hệ 4</div>
   <h1>Bảng tính GPA</h1>
-  <p>Điểm học phần = Chuyên cần×%CC + Giữa kỳ×%GK + Cuối kỳ×%CK (tỉ lệ chỉnh được theo từng môn). Với môn đã có điểm tổng kết, có thể nhập thẳng thay vì tách 3 cột. Dữ liệu tự lưu trên trình duyệt của bạn (localStorage), không gửi đi đâu cả.</p>
+  <p>Điểm học phần = Chuyên cần×%CC + Giữa kỳ×%GK + Cuối kỳ×%CK (tỉ lệ chỉnh được theo từng môn). Với môn đã có điểm tổng kết, có thể nhập thẳng thay vì tách 3 cột. Dữ liệu tự lưu trên trình duyệt của bạn (localStorage), không gửi đi đâu cả — trừ khi bạn chủ động bật đăng nhập Google để sao lưu lên cloud.</p>
+  <p class="quickguide"><b>3 bước dùng nhanh:</b> ① Gõ tên môn + số tín chỉ → ② Nhập điểm (hoặc tick "chỉ nhập điểm tổng kết" nếu đã có sẵn) → ③ Xem điểm chữ, hệ 4 và GPA tổng ở khung "Tổng kết" bên dưới, tự cập nhật theo thời gian thực.</p>
 </header>
 
 <main>
 
+  <div class="card" id="cloudBox">
+    <h2>Lưu trữ qua tài khoản Google <span class="tag">tuỳ chọn</span></h2>
+    <p class="sub">Dữ liệu vẫn luôn lưu trên máy (localStorage) trước tiên. Đăng nhập Google chỉ để sao lưu/đồng bộ thêm lên cloud, phòng khi đổi máy hoặc xóa trình duyệt — không bắt buộc phải dùng.</p>
+    <div class="toolbar">
+      <button class="btn" id="loginBtn">🔐 Đăng nhập bằng Google</button>
+      <button class="btn secondary" id="logoutBtn" style="display:none;">Đăng xuất</button>
+      <button class="btn secondary" id="syncBtn" style="display:none;">☁ Lưu lên cloud ngay</button>
+    </div>
+    <p class="sub" id="cloudStatus" style="margin-top:10px;">Chưa đăng nhập — dữ liệu chỉ nằm trên máy này.</p>
+  </div>
+
   <div class="card">
-    <h2>Danh sách môn học <span class="tag">nhập điểm</span></h2>
+    <h2>Danh sách môn học <span class="tag" id="currentSemesterLabel2">Học kỳ 1</span></h2>
     <p class="sub">Điểm nhập theo thang 10. Điểm học phần được làm tròn 1 chữ số thập phân trước khi quy đổi điểm chữ. Tỉ lệ %CC/%GK/%CK chỉnh riêng theo từng môn — nếu tổng không phải 100%, hệ thống tự chuẩn hoá theo tổng thực tế và cảnh báo màu đỏ để bạn biết mà sửa lại cho đúng đề cương.</p>
+
+    <div class="config-row" id="semesterBar">
+      <div class="field" style="min-width:200px;">
+        <label>Học kỳ đang xem</label>
+        <select id="semesterSelect"></select>
+      </div>
+      <button class="btn secondary" id="addSemBtn" title="Tạo học kỳ mới, bắt đầu từ danh sách môn trống">+ Thêm kỳ</button>
+      <button class="btn secondary" id="renameSemBtn" title="Đổi tên học kỳ đang xem">✎ Đổi tên kỳ</button>
+      <button class="btn secondary danger-outline" id="delSemBtn" title="Xóa học kỳ đang xem và toàn bộ môn trong đó">🗑 Xóa kỳ này</button>
+      <div class="config-note">Mỗi học kỳ có danh sách môn riêng. GPA tích lũy toàn khóa (card bên dưới) luôn cộng dồn tất cả các kỳ.</div>
+    </div>
 
     <div class="config-row">
       <div class="field">
@@ -412,11 +457,11 @@
       <thead>
         <tr>
           <th class="col-name">Tên môn học</th>
-          <th class="col-credit">Tín chỉ</th>
-          <th class="col-score">Chuyên cần</th>
-          <th class="col-score">Giữa kỳ</th>
-          <th class="col-score">Cuối kỳ</th>
-          <th class="col-result">Điểm học phần</th>
+          <th class="col-credit" title="Số tín chỉ của môn, dùng để tính GPA trung bình trọng số">Tín chỉ</th>
+          <th class="col-score" title="Điểm Chuyên cần (thang 10) và tỉ lệ % đóng góp của nó vào điểm học phần">Chuyên cần</th>
+          <th class="col-score" title="Điểm Giữa kỳ (thang 10) và tỉ lệ % đóng góp của nó vào điểm học phần">Giữa kỳ</th>
+          <th class="col-score" title="Điểm Cuối kỳ (thang 10) và tỉ lệ % đóng góp của nó vào điểm học phần">Cuối kỳ</th>
+          <th class="col-result" title="Điểm hệ 10 (đã làm tròn 1 số lẻ) · điểm chữ · quy đổi hệ 4">Điểm học phần</th>
           <th class="col-expand"></th>
           <th class="col-del"></th>
         </tr>
@@ -426,10 +471,10 @@
 
     <div class="toolbar">
       <button class="btn" id="addRowBtn">+ Thêm môn</button>
-      <button class="btn secondary" id="exportBtn">⬇ Xuất file (.json)</button>
-      <button class="btn secondary" id="importBtn">⬆ Nhập file (.json)</button>
+      <button class="btn secondary" id="exportBtn" title="Xuất toàn bộ dữ liệu, bao gồm tất cả các học kỳ">⬇ Xuất file — tất cả các kỳ (.json)</button>
+      <button class="btn secondary" id="importBtn" title="Nhập file đã xuất trước đó">⬆ Nhập file (.json)</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
-      <button class="btn secondary" id="clearBtn">Xóa toàn bộ</button>
+      <button class="btn secondary danger-outline" id="clearBtn" title="Xóa toàn bộ danh sách môn học đã nhập">🗑 Xóa toàn bộ</button>
     </div>
     <p class="sub" id="storageWarning" style="margin-top:10px; color:var(--red); display:none;">
       ⚠ Trình duyệt của bạn đang chặn lưu tạm (localStorage) cho file mở trực tiếp — dữ liệu sẽ mất khi đóng tab. Dùng nút "Xuất file" trước khi đóng, và "Nhập file" khi mở lại.
@@ -437,8 +482,17 @@
   </div>
 
   <div class="card">
-    <h2>Tổng kết</h2>
+    <h2>Tổng kết <span class="tag" id="currentSemesterLabel">Học kỳ 1</span></h2>
+    <p class="sub">Chỉ tính các môn trong học kỳ đang xem ở trên. Đổi học kỳ để xem tổng kết của kỳ khác.</p>
     <div class="summary-grid" id="summaryGrid">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>GPA tích lũy toàn khóa <span class="tag">tất cả các kỳ</span></h2>
+    <p class="sub">Cộng dồn môn học của <b>tất cả các học kỳ</b> đã nhập (không chỉ kỳ đang xem), tính theo đúng công thức trung bình trọng số tín chỉ.</p>
+    <div class="summary-grid" id="cumulativeGrid">
       <!-- filled by JS -->
     </div>
   </div>
@@ -510,12 +564,25 @@ function classify(diem10){
   return GRADE_SCALE[GRADE_SCALE.length-1];
 }
 
-const STORAGE_KEY = 'gpa_calc_subjects_v2';
+const SEMESTERS_KEY = 'gpa_calc_semesters_v3';
+const STORAGE_KEY = 'gpa_calc_subjects_v2';       // chỉ còn dùng để DI CHUYỂN dữ liệu cũ (trước khi có học kỳ)
 const CONFIG_KEY = 'gpa_calc_config_v1';
-const OLD_STORAGE_KEY = 'gpa_calc_subjects_v1';
-let subjects = [];
+const OLD_STORAGE_KEY = 'gpa_calc_subjects_v1';   // dữ liệu còn cũ hơn nữa, cũng chỉ để di chuyển
+let semesters = [];      // [{ id, name, subjects: [...] }] — mỗi học kỳ 1 danh sách môn riêng
+let currentSemId = null; // id của học kỳ đang xem/sửa
+let subjects = [];       // luôn trỏ tới subjects của học kỳ đang xem (= getCurrentSemester().subjects)
 let config = { defWcc:10, defWgk:30, defWck:60 };
 const expandedIdx = new Set();
+
+function newSemesterId(){
+  return 'sem_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+function defaultSemester(name){
+  return { id: newSemesterId(), name: name || 'Học kỳ 1', subjects: defaultSubjects() };
+}
+function getCurrentSemester(){
+  return semesters.find(sm => sm.id === currentSemId) || semesters[0];
+}
 
 function loadConfig(){
   try{
@@ -546,42 +613,134 @@ function normalizeSubject(s){
   };
 }
 
-function loadSubjects(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
-      subjects = JSON.parse(raw).map(normalizeSubject);
-      return;
-    }
-    // di chuyển dữ liệu cũ (v1, không có tỉ lệ/chế độ) nếu có
-    const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
-    if(oldRaw){
-      subjects = JSON.parse(oldRaw).map(normalizeSubject);
-      saveSubjects();
-      return;
-    }
-    subjects = defaultSubjects();
-  }catch(e){
-    subjects = defaultSubjects();
-    showStorageWarning();
-  }
-}
 function defaultSubjects(){
   return [ normalizeSubject({ name:'', credit:3 }) ];
 }
-function saveSubjects(){
+
+// Gán lại subjects bằng 1 mảng MỚI (reassignment) — luôn đi kèm đồng bộ vào
+// đúng học kỳ đang chọn trong `semesters`, để không bao giờ bị lệch tham chiếu.
+function setSubjects(newArr){
+  subjects = newArr;
+  const sem = getCurrentSemester();
+  if(sem) sem.subjects = subjects;
+}
+
+function loadSemesters(){
   try{
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+    const raw = localStorage.getItem(SEMESTERS_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      semesters = (Array.isArray(parsed.semesters) ? parsed.semesters : []).map(sm => ({
+        id: sm.id || newSemesterId(),
+        name: sm.name || 'Học kỳ',
+        subjects: (Array.isArray(sm.subjects) ? sm.subjects : []).map(normalizeSubject)
+      }));
+      if(semesters.length === 0) semesters = [ defaultSemester() ];
+      currentSemId = (parsed.currentSemId && semesters.some(s => s.id === parsed.currentSemId))
+        ? parsed.currentSemId : semesters[0].id;
+      subjects = getCurrentSemester().subjects;
+      return;
+    }
+    // Di chuyển dữ liệu cũ (trước khi app có khái niệm "học kỳ"): gộp thành "Học kỳ 1"
+    const oldRaw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
+    if(oldRaw){
+      const oldSubjects = JSON.parse(oldRaw).map(normalizeSubject);
+      semesters = [ { id: newSemesterId(), name: 'Học kỳ 1', subjects: oldSubjects } ];
+      currentSemId = semesters[0].id;
+      subjects = semesters[0].subjects;
+      saveSemesters();
+      return;
+    }
+    semesters = [ defaultSemester() ];
+    currentSemId = semesters[0].id;
+    subjects = semesters[0].subjects;
+  }catch(e){
+    semesters = [ defaultSemester() ];
+    currentSemId = semesters[0].id;
+    subjects = semesters[0].subjects;
+    showStorageWarning();
+  }
+}
+
+function saveSemesters(){
+  try{
+    localStorage.setItem(SEMESTERS_KEY, JSON.stringify({ currentSemId, semesters }));
   }catch(e){
     showStorageWarning();
   }
+}
+
+// Giữ tên saveSubjects() như cũ để mọi chỗ gọi hiện có không cần sửa:
+// luôn đồng bộ subjects hiện tại vào đúng học kỳ trước khi lưu toàn bộ.
+function saveSubjects(){
+  const sem = getCurrentSemester();
+  if(sem) sem.subjects = subjects;
+  saveSemesters();
 }
 function showStorageWarning(){
   document.getElementById('storageWarning').style.display = 'block';
 }
 
+// Vẽ lại thanh chọn học kỳ + cập nhật 2 nhãn tên-kỳ ở 2 card (danh sách môn, tổng kết)
+function renderSemesterBar(){
+  const sel = document.getElementById('semesterSelect');
+  sel.innerHTML = semesters.map(sm =>
+    `<option value="${escapeHtml(sm.id)}" ${sm.id === currentSemId ? 'selected' : ''}>${escapeHtml(sm.name)}</option>`
+  ).join('');
+  document.getElementById('delSemBtn').disabled = semesters.length <= 1;
+
+  const sem = getCurrentSemester();
+  const label1 = document.getElementById('currentSemesterLabel2');
+  const label2 = document.getElementById('currentSemesterLabel');
+  if(sem && label1) label1.textContent = sem.name;
+  if(sem && label2) label2.textContent = sem.name;
+}
+
+// Chuyển sang xem/sửa 1 học kỳ khác
+function switchSemester(id){
+  currentSemId = id;
+  subjects = getCurrentSemester().subjects;
+  expandedIdx.clear();
+  saveSemesters();
+  renderSemesterBar();
+  renderTable();
+  syncWhatIfDefaults();
+}
+
+document.getElementById('semesterSelect').addEventListener('change', e => switchSemester(e.target.value));
+
+document.getElementById('addSemBtn').addEventListener('click', ()=>{
+  const suggested = `Học kỳ ${semesters.length + 1}`;
+  const name = prompt('Tên học kỳ mới:', suggested);
+  if(name === null) return; // bấm Hủy
+  const sm = { id: newSemesterId(), name: name.trim() || suggested, subjects: defaultSubjects() };
+  semesters.push(sm);
+  switchSemester(sm.id);
+});
+
+document.getElementById('renameSemBtn').addEventListener('click', ()=>{
+  const sem = getCurrentSemester();
+  const name = prompt('Đổi tên học kỳ:', sem.name);
+  if(name === null) return;
+  sem.name = name.trim() || sem.name;
+  saveSemesters();
+  renderSemesterBar();
+});
+
+document.getElementById('delSemBtn').addEventListener('click', ()=>{
+  if(semesters.length <= 1) return; // luôn giữ lại ít nhất 1 học kỳ
+  const sem = getCurrentSemester();
+  if(!confirm(`Xóa toàn bộ "${sem.name}" và các môn học trong đó?\nCác học kỳ khác không bị ảnh hưởng. Không thể hoàn tác (trừ khi bạn đã xuất file sao lưu trước đó).`)) return;
+  semesters = semesters.filter(s => s.id !== sem.id);
+  switchSemester(semesters[0].id);
+});
+
 function exportData(){
-  const blob = new Blob([JSON.stringify(subjects, null, 2)], { type: 'application/json' });
+  // Xuất TOÀN BỘ các học kỳ (không chỉ kỳ đang xem) để sao lưu/đổi máy đầy đủ.
+  const sem = getCurrentSemester();
+  if(sem) sem.subjects = subjects;
+  const payload = { exportedAt: new Date().toISOString(), currentSemId, semesters };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const stamp = new Date().toISOString().slice(0,10);
@@ -598,11 +757,30 @@ function importData(file){
   reader.onload = (e) => {
     try{
       const parsed = JSON.parse(e.target.result);
-      if(!Array.isArray(parsed)) throw new Error('Sai định dạng');
-      subjects = parsed.map(normalizeSubject);
-      saveSubjects();
+      if(Array.isArray(parsed)){
+        // File cũ (bản trước khi có học kỳ): chỉ là 1 danh sách môn -> nạp vào học kỳ đang xem
+        if(!confirm('File này là định dạng cũ (1 danh sách môn, không chia kỳ).\nNhập sẽ THAY THẾ danh sách môn của học kỳ đang xem hiện tại. Tiếp tục?')) return;
+        setSubjects(parsed.map(normalizeSubject));
+        saveSubjects();
+      } else if(parsed && Array.isArray(parsed.semesters)){
+        // File mới: sao lưu đầy đủ nhiều học kỳ -> thay thế toàn bộ dữ liệu
+        if(!confirm('File này chứa dữ liệu nhiều học kỳ.\nNhập sẽ THAY THẾ TOÀN BỘ dữ liệu hiện có (tất cả các kỳ). Tiếp tục?')) return;
+        semesters = parsed.semesters.map(sm => ({
+          id: sm.id || newSemesterId(),
+          name: sm.name || 'Học kỳ',
+          subjects: (Array.isArray(sm.subjects) ? sm.subjects : []).map(normalizeSubject)
+        }));
+        if(semesters.length === 0) semesters = [ defaultSemester() ];
+        currentSemId = (parsed.currentSemId && semesters.some(s => s.id === parsed.currentSemId))
+          ? parsed.currentSemId : semesters[0].id;
+        subjects = getCurrentSemester().subjects;
+        saveSemesters();
+      } else {
+        throw new Error('Sai định dạng');
+      }
+      expandedIdx.clear();
+      renderSemesterBar();
       renderTable();
-      renderSummary();
       syncWhatIfDefaults();
     }catch(err){
       alert('File không đúng định dạng dữ liệu GPA đã xuất trước đó.');
@@ -629,11 +807,19 @@ function weightSum(s){
   return (parseFloat(s.w_cc)||0) + (parseFloat(s.w_gk)||0) + (parseFloat(s.w_ck)||0);
 }
 
+// Làm tròn đến 1 chữ số thập phân theo quy tắc "từ .05 trở lên thì làm tròn lên"
+// (ví dụ 4.95 -> 5.0). Cộng thêm một epsilon rất nhỏ để tránh lỗi sai số dấu phẩy
+// động (floating point) của JS — nếu không, một phép tính như 8.5*0.3+... có thể
+// cho ra 4.949999999999999 thay vì 4.95 và bị làm tròn xuống sai.
+function round1(x){
+  return Math.round((x + 1e-9) * 10) / 10;
+}
+
 function computeDiem10(s){
   if(s.mode === 'direct'){
     const d = parseFloat(s.direct);
     if(isNaN(d)) return null;
-    return Math.round(d*10)/10;
+    return round1(d);
   }
   const cc = parseFloat(s.cc), gk = parseFloat(s.gk), ck = parseFloat(s.ck);
   if(isNaN(cc) || isNaN(gk) || isNaN(ck)) return null;
@@ -644,7 +830,9 @@ function computeDiem10(s){
   // để điểm vẫn tính được ngay cả khi bạn gõ tỉ lệ sai — nhưng cảnh báo đỏ vẫn hiển thị
   // để bạn biết mà sửa lại cho khớp đề cương môn học.
   const raw = (cc*wcc + gk*wgk + ck*wck) / wsum;
-  return Math.round(raw*10)/10;
+  // Làm tròn điểm hệ 10 đến 1 chữ số thập phân TRƯỚC khi suy ra điểm chữ / hệ 4,
+  // đúng theo cách nhiều trường áp dụng (vd: 4.95 -> 5.0 -> xếp loại D+ thay vì F).
+  return round1(raw);
 }
 
 function renderTable(){
@@ -688,20 +876,20 @@ function buildSubjectRow(s, idx){
     ccCell = `<td class="col-score dash-cell" data-label="Chuyên cần">—</td>`;
     gkCell = `<td class="col-score dash-cell" data-label="Giữa kỳ">—</td>`;
     ckCell = `<td class="col-score" data-label="Điểm tổng kết">
-        <input type="number" min="0" max="10" step="0.1" value="${s.direct ?? ''}" placeholder="Đ.tổng kết" data-idx="${idx}" data-field="direct">
+        <input type="number" min="0" max="10" step="0.1" value="${s.direct ?? ''}" placeholder="Điểm tổng kết 0–10" data-idx="${idx}" data-field="direct">
       </td>`;
   } else {
     ccCell = `<td class="col-score" data-label="Chuyên cần">
-        <input type="number" min="0" max="10" step="0.1" value="${s.cc ?? ''}" data-idx="${idx}" data-field="cc">
-        <div class="weight-row"><input type="number" class="weight-input" min="0" max="100" step="1" value="${s.w_cc ?? ''}" data-idx="${idx}" data-field="w_cc"><span class="pct">%</span></div>
+        <input type="number" min="0" max="10" step="0.1" placeholder="Điểm 0–10" value="${s.cc ?? ''}" data-idx="${idx}" data-field="cc">
+        <div class="weight-row" title="Tỉ lệ % đóng góp của Chuyên cần vào điểm học phần"><span class="wlabel">tỉ lệ</span><input type="number" class="weight-input" min="0" max="100" step="1" placeholder="%" value="${s.w_cc ?? ''}" data-idx="${idx}" data-field="w_cc"><span class="pct">%</span></div>
       </td>`;
     gkCell = `<td class="col-score" data-label="Giữa kỳ">
-        <input type="number" min="0" max="10" step="0.1" value="${s.gk ?? ''}" data-idx="${idx}" data-field="gk">
-        <div class="weight-row"><input type="number" class="weight-input" min="0" max="100" step="1" value="${s.w_gk ?? ''}" data-idx="${idx}" data-field="w_gk"><span class="pct">%</span></div>
+        <input type="number" min="0" max="10" step="0.1" placeholder="Điểm 0–10" value="${s.gk ?? ''}" data-idx="${idx}" data-field="gk">
+        <div class="weight-row" title="Tỉ lệ % đóng góp của Giữa kỳ vào điểm học phần"><span class="wlabel">tỉ lệ</span><input type="number" class="weight-input" min="0" max="100" step="1" placeholder="%" value="${s.w_gk ?? ''}" data-idx="${idx}" data-field="w_gk"><span class="pct">%</span></div>
       </td>`;
     ckCell = `<td class="col-score" data-label="Cuối kỳ">
-        <input type="number" min="0" max="10" step="0.1" value="${s.ck ?? ''}" data-idx="${idx}" data-field="ck">
-        <div class="weight-row"><input type="number" class="weight-input" min="0" max="100" step="1" value="${s.w_ck ?? ''}" data-idx="${idx}" data-field="w_ck"><span class="pct">%</span></div>
+        <input type="number" min="0" max="10" step="0.1" placeholder="Điểm 0–10" value="${s.ck ?? ''}" data-idx="${idx}" data-field="ck">
+        <div class="weight-row" title="Tỉ lệ % đóng góp của Cuối kỳ vào điểm học phần"><span class="wlabel">tỉ lệ</span><input type="number" class="weight-input" min="0" max="100" step="1" placeholder="%" value="${s.w_ck ?? ''}" data-idx="${idx}" data-field="w_ck"><span class="pct">%</span></div>
         <div class="wsum-note ${wsumBad ? 'bad' : ''}">Tổng tỉ lệ: ${wsum.toFixed(0)}%${wsumBad ? ' (nên = 100%)' : ''}</div>
       </td>`;
   }
@@ -709,7 +897,7 @@ function buildSubjectRow(s, idx){
   tr.innerHTML = `
     <td class="col-name" data-label="Môn học">
       <input type="text" value="${escapeHtml(s.name)}" placeholder="VD: Hệ điều hành" data-idx="${idx}" data-field="name">
-      <label class="mode-toggle"><input type="checkbox" data-idx="${idx}" data-field="mode" ${isDirect ? 'checked' : ''}> nhập thẳng điểm tổng kết</label>
+      <label class="mode-toggle" title="Bật nếu môn này bạn đã biết điểm tổng kết cuối cùng, không cần tách Chuyên cần/Giữa kỳ/Cuối kỳ"><input type="checkbox" data-idx="${idx}" data-field="mode" ${isDirect ? 'checked' : ''}> Chỉ có điểm tổng kết (bỏ qua 3 cột thành phần)</label>
     </td>
     <td class="col-credit" data-label="Tín chỉ"><input type="number" min="0" step="0.5" value="${s.credit ?? ''}" data-idx="${idx}" data-field="credit"></td>
     ${ccCell}
@@ -719,7 +907,7 @@ function buildSubjectRow(s, idx){
       ${grade ? `<span class="grade-pill ${grade.cls}">${grade.letter}</span><span class="diem10">${diem10.toFixed(1)} · ${grade.point4.toFixed(1)}</span>` : '<span style="color:#bbb; font-size:12px;">chưa đủ điểm</span>'}
     </td>
     <td class="col-expand" data-label="">
-      <button class="btn expand ${expandedIdx.has(idx) ? 'active' : ''}" data-idx="${idx}" data-action="expand" ${isDirect ? 'disabled title="Chỉ áp dụng khi nhập theo 3 cột thành phần"' : ''}>▾</button>
+      <button class="btn expand ${expandedIdx.has(idx) ? 'active' : ''}" data-idx="${idx}" data-action="expand" ${isDirect ? 'disabled title="Chỉ áp dụng khi nhập theo 3 cột thành phần"' : 'title="Tính xem Cuối kỳ cần bao nhiêu điểm để đạt mức mong muốn"'}>${expandedIdx.has(idx) ? '▴ Ẩn' : '🎯 Cần bao nhiêu?'}</button>
     </td>
     <td class="col-del" data-label=""><button class="btn danger" data-idx="${idx}" data-action="del">✕</button></td>
   `;
@@ -835,7 +1023,6 @@ function onFieldChange(e){
     updateRowResult(idx);
     renderDetailResult(idx);
   }
-  renderSummary();
   syncWhatIfDefaults();
 }
 
@@ -890,7 +1077,6 @@ function onDelete(e){
   expandedIdx.clear();
   saveSubjects();
   renderTable();
-  renderSummary();
   syncWhatIfDefaults();
 }
 
@@ -901,15 +1087,16 @@ document.getElementById('addRowBtn').addEventListener('click', ()=>{
 });
 
 document.getElementById('clearBtn').addEventListener('click', ()=>{
-  if(!confirm('Xóa toàn bộ danh sách môn học?')) return;
-  subjects = defaultSubjects();
+  const sem = getCurrentSemester();
+  if(!confirm(`Xóa toàn bộ danh sách môn học của "${sem.name}"? (Các học kỳ khác không bị ảnh hưởng.)`)) return;
+  setSubjects(defaultSubjects());
   expandedIdx.clear();
   saveSubjects();
   renderTable();
-  renderSummary();
   syncWhatIfDefaults();
 });
 
+// Tổng kết CỦA HỌC KỲ ĐANG XEM (chỉ tính các môn trong `subjects` của kỳ hiện tại)
 function renderSummary(){
   let totalCredits = 0, weighted4 = 0, weighted10 = 0, countedCredits = 0;
   subjects.forEach(s=>{
@@ -930,15 +1117,15 @@ function renderSummary(){
   const grid = document.getElementById('summaryGrid');
   grid.innerHTML = `
     <div class="stat">
-      <div class="label">GPA (hệ 4)</div>
+      <div class="label">GPA kỳ này (hệ 4)</div>
       <div class="value">${countedCredits>0 ? gpa4.toFixed(2) : '—'}</div>
     </div>
     <div class="stat">
-      <div class="label">GPA (hệ 10)</div>
+      <div class="label">GPA kỳ này (hệ 10)</div>
       <div class="value">${countedCredits>0 ? gpa10.toFixed(2) : '—'}</div>
     </div>
     <div class="stat">
-      <div class="label">Tín chỉ tích lũy</div>
+      <div class="label">Tín chỉ kỳ này</div>
       <div class="value">${countedCredits.toFixed(1)} <small>/ ${totalCredits.toFixed(1)} nhập</small></div>
     </div>
     <div class="stat">
@@ -950,8 +1137,58 @@ function renderSummary(){
   return { gpa4, countedCredits };
 }
 
+// Tổng kết TOÀN KHÓA: cộng dồn tất cả các học kỳ (không chỉ kỳ đang xem)
+function renderCumulativeSummary(){
+  const sem = getCurrentSemester();
+  if(sem) sem.subjects = subjects; // đồng bộ thay đổi mới nhất của kỳ đang xem trước khi gộp
+
+  let weighted4 = 0, weighted10 = 0, countedCredits = 0;
+  semesters.forEach(sm=>{
+    sm.subjects.forEach(s=>{
+      const credit = parseFloat(s.credit);
+      const diem10 = computeDiem10(s);
+      if(diem10 !== null && !isNaN(credit)){
+        const grade = classify(diem10);
+        weighted4 += credit * grade.point4;
+        weighted10 += credit * diem10;
+        countedCredits += credit;
+      }
+    });
+  });
+
+  const gpa4 = countedCredits > 0 ? (weighted4/countedCredits) : 0;
+  const gpa10 = countedCredits > 0 ? (weighted10/countedCredits) : 0;
+
+  const grid = document.getElementById('cumulativeGrid');
+  if(grid){
+    grid.innerHTML = `
+      <div class="stat">
+        <div class="label">GPA tích lũy (hệ 4)</div>
+        <div class="value">${countedCredits>0 ? gpa4.toFixed(2) : '—'}</div>
+      </div>
+      <div class="stat">
+        <div class="label">GPA tích lũy (hệ 10)</div>
+        <div class="value">${countedCredits>0 ? gpa10.toFixed(2) : '—'}</div>
+      </div>
+      <div class="stat">
+        <div class="label">Tổng tín chỉ tích lũy</div>
+        <div class="value">${countedCredits.toFixed(1)}</div>
+      </div>
+      <div class="stat">
+        <div class="label">Số học kỳ</div>
+        <div class="value">${semesters.length}</div>
+      </div>
+    `;
+  }
+
+  return { gpa4, gpa10, countedCredits };
+}
+
 function syncWhatIfDefaults(){
-  const { gpa4, countedCredits } = renderSummary();
+  renderSummary();
+  // Mặc định của khung "what-if toàn khoá" lấy theo GPA/tín chỉ TÍCH LŨY TẤT CẢ CÁC KỲ,
+  // không chỉ riêng kỳ đang xem — đúng với tên gọi "toàn khoá" của khung này.
+  const { gpa4, countedCredits } = renderCumulativeSummary();
   const creditsInput = document.getElementById('wiCredits');
   const gpaInput = document.getElementById('wiGpa');
   // only auto-fill if user hasn't manually diverged intentionally on load
@@ -1011,11 +1248,159 @@ if(navigator.storage && navigator.storage.persist){
   navigator.storage.persist().catch(()=>{});
 }
 
+// ======================================================================
+// ĐĂNG NHẬP GOOGLE + ĐỒNG BỘ CLOUD (TUỲ CHỌN)
+// ======================================================================
+// App vẫn hoạt động đầy đủ 100% chỉ với localStorage, không cần phần này.
+// Để BẬT đăng nhập Google và sao lưu kết quả lên cloud, bạn cần tự tạo một
+// dự án Firebase MIỄN PHÍ của Google (vài phút, không cần viết server):
+//
+//   1. Vào https://console.firebase.google.com → "Add project" → đặt tên tuỳ ý.
+//   2. Vào mục Authentication → Sign-in method → bật nhà cung cấp "Google".
+//   3. Vào mục Firestore Database → Create database → chọn chế độ Production,
+//      rồi vào tab Rules, dán đúng quy tắc sau để mỗi người chỉ đọc/ghi được
+//      dữ liệu của chính mình:
+//        rules_version = '2';
+//        service cloud.firestore {
+//          match /databases/{database}/documents {
+//            match /users/{uid} {
+//              allow read, write: if request.auth != null && request.auth.uid == uid;
+//            }
+//          }
+//        }
+//   4. Vào Project settings → phần "Your apps" → bấm biểu tượng Web (</>) để
+//      tạo 1 web app → Firebase sẽ đưa cho bạn 1 object cấu hình dạng
+//      { apiKey, authDomain, projectId, ... } → dán đè vào firebaseConfig bên dưới.
+//   5. Vẫn trong Authentication → Settings → Authorized domains: thêm đúng tên
+//      miền bạn sẽ host trang này (vd: <ten-ban>.github.io) vào danh sách.
+//   6. QUAN TRỌNG: đăng nhập Google (cửa sổ popup) và việc nạp thư viện Firebase
+//      chỉ chạy được khi trang mở qua http:// hoặc https:// (vd: GitHub Pages),
+//      KHÔNG chạy được nếu bạn mở file index.html trực tiếp kiểu file:// trên máy.
+//
+// Nếu bạn không muốn dùng tính năng này, cứ để nguyên firebaseConfig trống —
+// khối "Lưu trữ qua tài khoản Google" sẽ tự hiện thông báo "chưa cấu hình" và
+// không ảnh hưởng gì đến phần còn lại của ứng dụng.
+//
+// ĐÃ ĐIỀN cấu hình thật của dự án Firebase "calculate-gpa-b9312" bên dưới.
+// (apiKey của Firebase web app vốn được thiết kế để công khai trong mã nguồn
+// phía client — nó KHÔNG phải là bí mật cần giấu; an toàn dữ liệu nằm ở
+// Security Rules + Authorized domains, không nằm ở việc che giấu apiKey.)
+// Trước khi coi là xong, tự kiểm tra lại 2 việc đã làm trên Firebase Console
+// cho đúng dự án calculate-gpa-b9312 này (xem bước 3 và 5 ở trên):
+//   ☐ Firestore → Rules: đã dán đúng rules chỉ cho chủ tài khoản đọc/ghi dữ liệu của mình.
+//   ☐ Authentication → Settings → Authorized domains: đã thêm đúng domain thật sẽ host trang này.
+const firebaseConfig = {
+  apiKey: "AIzaSyBQkzuz4zg-iPgNUEcTIugdUOw7CNg6V8k",
+  authDomain: "calculate-gpa-b9312.firebaseapp.com",
+  projectId: "calculate-gpa-b9312",
+};
+
+let cloudUser = null;
+
+async function initCloudSync(){
+  const statusEl = document.getElementById('cloudStatus');
+  const loginBtn = document.getElementById('loginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const syncBtn = document.getElementById('syncBtn');
+
+  if(!firebaseConfig.apiKey){
+    statusEl.textContent = 'Tính năng đăng nhập Google chưa được cấu hình (xem hướng dẫn trong mã nguồn, phần firebaseConfig) — dữ liệu vẫn lưu bình thường trên máy.';
+    loginBtn.disabled = true;
+    loginBtn.title = 'Cần điền firebaseConfig trong index.html trước';
+    return;
+  }
+
+  try{
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js');
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } =
+      await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+    const { getFirestore, doc, getDoc, setDoc } =
+      await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, async (user) => {
+      cloudUser = user;
+      if(user){
+        statusEl.textContent = `Đã đăng nhập: ${user.email}`;
+        loginBtn.style.display = 'none';
+        logoutBtn.style.display = '';
+        syncBtn.style.display = '';
+
+        // Có dữ liệu trên cloud rồi thì hỏi xem có muốn tải về (ghi đè máy này) không
+        try{
+          const snap = await getDoc(doc(db, 'users', user.uid));
+          if(snap.exists()){
+            const cloud = snap.data();
+            const hasLocalData = semesters.some(sm => sm.subjects.some(s => (s.name||'').trim() !== ''));
+            const wantsLoad = !hasLocalData ||
+              confirm('Tài khoản này đã có dữ liệu lưu trên cloud (tất cả các học kỳ).\nTải dữ liệu đó về và GHI ĐÈ dữ liệu đang có trên máy này?\n(Chọn Hủy nếu muốn giữ nguyên dữ liệu trên máy và tự bấm "Lưu lên cloud" để ghi đè chiều ngược lại.)');
+            if(wantsLoad && Array.isArray(cloud.semesters) && cloud.semesters.length){
+              semesters = cloud.semesters.map(sm => ({
+                id: sm.id || newSemesterId(),
+                name: sm.name || 'Học kỳ',
+                subjects: (Array.isArray(sm.subjects) ? sm.subjects : []).map(normalizeSubject)
+              }));
+              currentSemId = (cloud.currentSemId && semesters.some(s => s.id === cloud.currentSemId))
+                ? cloud.currentSemId : semesters[0].id;
+              subjects = getCurrentSemester().subjects;
+              if(cloud.config) config = Object.assign(config, cloud.config);
+              saveSemesters(); saveConfig();
+              document.getElementById('defWcc').value = config.defWcc;
+              document.getElementById('defWgk').value = config.defWgk;
+              document.getElementById('defWck').value = config.defWck;
+              expandedIdx.clear();
+              renderSemesterBar(); renderTable(); syncWhatIfDefaults();
+              statusEl.textContent = `Đã tải dữ liệu từ cloud cho ${user.email}.`;
+            }
+          }
+        }catch(err){
+          console.warn('Không đọc được dữ liệu cloud:', err);
+        }
+      } else {
+        statusEl.textContent = 'Chưa đăng nhập — dữ liệu chỉ nằm trên máy này.';
+        loginBtn.style.display = '';
+        logoutBtn.style.display = 'none';
+        syncBtn.style.display = 'none';
+      }
+    });
+
+    loginBtn.addEventListener('click', async ()=>{
+      try{
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      }catch(e){
+        alert('Đăng nhập thất bại: ' + e.message);
+      }
+    });
+    logoutBtn.addEventListener('click', ()=> signOut(auth));
+    syncBtn.addEventListener('click', async ()=>{
+      if(!cloudUser) return;
+      try{
+        const sem = getCurrentSemester();
+        if(sem) sem.subjects = subjects;
+        await setDoc(doc(db, 'users', cloudUser.uid), {
+          semesters, currentSemId, config, updatedAt: new Date().toISOString()
+        });
+        statusEl.textContent = `Đã lưu lên cloud lúc ${new Date().toLocaleTimeString('vi-VN')} (${cloudUser.email}).`;
+      }catch(e){
+        alert('Lưu lên cloud thất bại: ' + e.message);
+      }
+    });
+  }catch(e){
+    console.warn('Không khởi tạo được đăng nhập Google:', e);
+    statusEl.textContent = 'Không tải được thư viện đăng nhập Google (kiểm tra kết nối mạng, hoặc trang đang mở ở file:// thay vì http/https).';
+  }
+}
+
 // init
 loadConfig();
-loadSubjects();
+loadSemesters();
+renderSemesterBar();
 renderTable();
 syncWhatIfDefaults();
+initCloudSync();
 </script>
 
 </body>
