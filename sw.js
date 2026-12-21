@@ -1,5 +1,5 @@
 // Tăng số version mỗi khi sửa index.html / icon để máy cũ nhận bản mới.
-const CACHE = 'gpa-pwa-v1';
+const CACHE = 'gpa-pwa-v3';
 const CORE = [
   './index.html',
   './manifest.json',
